@@ -93,7 +93,7 @@ section{position:relative}
 .hdr.over-dark .btn{border-color:rgba(246,242,236,.55);color:var(--bone)}
 .hdr.over-dark .btn::before{background:var(--bone)}
 .hdr.over-dark .btn:hover{color:var(--onyx)}
-.hdr.solid{background:rgba(246,242,236,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.hdr.solid{background:var(--bone);color:var(--ink);box-shadow:0 1px 0 var(--line)}
 .hdr.solid .hdr-in{height:72px}
 .hdr.solid .btn{border-color:var(--onyx);color:var(--onyx)}
 .hdr.solid .btn::before{background:var(--onyx)}
@@ -936,3 +936,5 @@ section.pad + section.pad:not(.bg-onyx):not(.bg-lime):not(.bg-white):not(.proces
 @media (min-width:900px) and (max-width:1365px){.hero2 .h-bot{display:none}}
 
 img{height:auto}
+
+.fld [aria-invalid=true]{border-color:#9A3B2A}

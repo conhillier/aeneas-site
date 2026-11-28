@@ -7,7 +7,10 @@
   var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var G = window.gsap, ST = window.ScrollTrigger;
   var hasG = !!(G && ST);
-  if (hasG) { G.registerPlugin(ST); if (window.Flip) G.registerPlugin(window.Flip); }
+  if (hasG) { G.registerPlugin(ST); if (window.Flip) G.registerPlugin(window.Flip); ST.config({ ignoreMobileResize: true }); }
+  /* scroll-linked drift only where Lenis drives the scroll; on touch screens the page scrolls on its own
+     thread and layers moved by JS lag a frame behind, which reads as jitter */
+  var drift = fine;
   var store = {
     get: function (k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { window.sessionStorage.setItem(k, v); } catch (e) {} }
@@ -19,7 +22,7 @@
   var lenis = null;
   if (!reduce && fine && window.Lenis && hasG) {
     try {
-      lenis = new window.Lenis({ duration: 1.25, easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); } });
+      lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
       lenis.on('scroll', ST.update);
       G.ticker.add(function (t) { lenis.raf(t * 1000); });
       G.ticker.lagSmoothing(0);
@@ -190,7 +193,7 @@
   });
 
   /* ---------- parallax images ---------- */
-  if (!reduce) {
+  if (!reduce && drift) {
     $$('[data-parallax]').forEach(function (el) {
       var amt = parseFloat(el.getAttribute('data-parallax')) || 10;
       G.fromTo(el, { yPercent: -amt }, { yPercent: amt, ease: 'none', scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } });
@@ -248,7 +251,7 @@
 
   /* ---------- works: staggered drift on desktop ---------- */
   mm.add('(min-width: 900px)', function () {
-    if (reduce) return;
+    if (reduce || !drift) return;
     $$('.works .work').forEach(function (w, i) {
       G.fromTo(w, { y: 60 + (i % 2) * 50 }, { y: -(20 + (i % 2) * 30), ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'bottom top', scrub: true } });
     });
@@ -256,9 +259,19 @@
 
   /* ---------- cta ghost logo ---------- */
   $$('.cta-big .ghost').forEach(function (g) {
-    if (reduce) return;
+    if (reduce || !drift) return;
     G.fromTo(g, { yPercent: 20, rotate: -2 }, { yPercent: -10, rotate: 0, ease: 'none', scrollTrigger: { trigger: g.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } });
   });
+
+  /* ---------- sections ease in as they arrive (once) ---------- */
+  if (!reduce) {
+    var rv = $$('main section:not(.hero2):not(.hero):not(.phero):not(.tphero):not(.bhero):not(.q2hero) :is(.eyebrow, .h2, h2, .lead)')
+      .filter(function (el) { return !el.closest('[data-drift], .hs-pin, .qform, .statement, .line-mask'); });
+    G.set(rv, { opacity: 0, y: 26 });
+    ST.batch(rv, { start: 'top 92%', once: true, onEnter: function (els) {
+      G.to(els, { opacity: 1, y: 0, duration: 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true, clearProps: 'transform' });
+    } });
+  }
 
   finishCommon();
   window.addEventListener('load', function () { ST.refresh(); });
@@ -349,9 +362,13 @@
         });
         r.addEventListener('mouseleave', function () { hi.classList.remove('on'); });
       });
-      var hx = 0, hy = 0, cx = 0, cy = 0;
-      window.addEventListener('mousemove', function (e) { hx = e.clientX + 160; hy = e.clientY; });
-      (function loop() { cx += (hx - cx) * 0.12; cy += (hy - cy) * 0.12; hi.style.left = cx + 'px'; hi.style.top = cy + 'px'; requestAnimationFrame(loop); })();
+      var hx = 0, hy = 0, cx = 0, cy = 0, running = false;
+      var loop = function () {
+        cx += (hx - cx) * 0.12; cy += (hy - cy) * 0.12;
+        hi.style.translate = cx + 'px ' + cy + 'px';
+        if (Math.abs(hx - cx) + Math.abs(hy - cy) > 0.3) requestAnimationFrame(loop); else running = false;
+      };
+      window.addEventListener('mousemove', function (e) { hx = e.clientX + 160; hy = e.clientY; if (!running) { running = true; requestAnimationFrame(loop); } });
     }
 
     /* ---------- cursor ---------- */
@@ -400,6 +417,27 @@
       });
     }
 
+    /* ---------- form checks: name, email, and a UK phone number if one is given ---------- */
+    function checkForm(form) {
+      var name = form.querySelector('[name=name]'), email = form.querySelector('[name=email]'), phone = form.querySelector('[name=phone]');
+      if (!name.value.trim()) return { el: name, msg: 'Please add your name.' };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return { el: email, msg: 'Please check your email address. We need it to reply.' };
+      if (phone && phone.value.trim()) {
+        var digits = phone.value.replace(/[\s().-]/g, '').replace(/^(\+44|0044)/, '0');
+        var ok = /^0\d+$/.test(digits) && (digits.charAt(1) === '7' ? digits.length === 11 : digits.length === 10 || digits.length === 11);
+        if (!ok) return { el: phone, msg: 'Please check your phone number. UK mobiles have 11 digits, e.g. 07700 900123.' };
+      }
+      return null;
+    }
+    function showProblem(form, box, problem) {
+      $$('[aria-invalid]', form).forEach(function (f) { f.removeAttribute('aria-invalid'); });
+      if (!problem) { if (box) box.hidden = true; return false; }
+      problem.el.setAttribute('aria-invalid', 'true');
+      if (box) { box.textContent = problem.msg; box.hidden = false; box.setAttribute('role', 'alert'); }
+      problem.el.focus();
+      return true;
+    }
+
     /* ---------- quote form (stepped) ---------- */
     var qf = $('.qform');
     if (qf) {
@@ -437,8 +475,7 @@
       qf.addEventListener('submit', function (e) {
         e.preventDefault();
         if (at < steps.length - 1) { go(at + 1, true); return; }
-        var name = qf.querySelector('[name=name]'), email = qf.querySelector('[name=email]');
-        if (!name.value.trim() || !/^\S+@\S+\.\S+$/.test(email.value.trim())) { if (err) err.hidden = false; (name.value.trim() ? email : name).focus(); return; }
+        if (showProblem(qf, err, checkForm(qf))) return;
         sendForm(qf, qf.getAttribute('data-done') || 'thank-you.html');
       });
       $$('.choice input[type=radio]', qf).forEach(function (r) {
@@ -469,8 +506,7 @@
     if (cf) {
       cf.addEventListener('submit', function (e) {
         e.preventDefault();
-        var name = cf.querySelector('[name=name]'), email = cf.querySelector('[name=email]'), er = cf.querySelector('.err');
-        if (!name.value.trim() || !/^\S+@\S+\.\S+$/.test(email.value.trim())) { er.hidden = false; (name.value.trim() ? email : name).focus(); return; }
+        if (showProblem(cf, cf.querySelector('.err'), checkForm(cf))) return;
         sendForm(cf, 'thank-you.html');
       });
     }

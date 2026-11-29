@@ -16,3 +16,6 @@ Forms:
 - After going live, submit a test. FormSubmit emails hello@ once asking to "Activate form" (check junk). Click it, then test again.
 
 The estimate calculator is a separate Vercel project at estimate.aeneasgroup.co.uk (add as a CNAME the same way).
+
+Changing assets/site.css or assets/site.js? Browsers keep those for a week, so bump the
+"?v=" date on them in every page (search for "?v=") so returning visitors get the new one.

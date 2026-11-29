@@ -943,3 +943,30 @@ img{height:auto}
 .qcard-embed{display:block;padding:clamp(20px,3vw,44px)}
 .portal-form{min-height:640px}
 .portal-form iframe{max-width:none!important}
+
+/* ---------- always-there "Get a quote" (site.js) ---------- */
+.qbar{position:fixed;z-index:50;display:flex;visibility:hidden;transform:translateY(calc(100% + 24px));transition:transform .55s var(--ease-out),visibility 0s .55s}
+.qbar.on{visibility:visible;transform:none;transition:transform .55s var(--ease-out)}
+.qbar a{display:inline-flex;align-items:center;justify-content:center;gap:12px;font-family:var(--sans);font-weight:500;font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none}
+.qbar .qbar-main{flex:1;background:var(--onyx);color:var(--bone);border:1px solid var(--onyx)}
+.qbar .qbar-main .arr{width:22px;height:10px;color:var(--gold)}
+.qbar .qbar-call{flex:none;gap:8px;background:var(--bone);color:var(--onyx);border:1px solid var(--onyx);border-left:0}
+.qbar .qbar-call svg{width:18px;height:18px}
+.qbar a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* phones: a bar across the foot of the screen, clear of the iPhone's home bar */
+@media (max-width:899px){
+  .qbar{left:0;right:0;bottom:0;padding:10px var(--gut) calc(10px + env(safe-area-inset-bottom));background:rgba(246,242,236,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 -1px 0 var(--line)}
+  .qbar a{height:52px}
+  .qbar .qbar-main{padding:0 18px}
+  .qbar .qbar-call{padding:0 18px}
+}
+/* computers: one small floating button, bottom right, while the header is tucked away */
+@media (min-width:900px){
+  .qbar{right:clamp(20px,2.4vw,40px);bottom:clamp(20px,2.4vw,40px);box-shadow:0 14px 40px rgba(20,20,20,.22)}
+  .qbar a{height:56px}
+  .qbar .qbar-main{padding:0 30px;transition:background .4s var(--ease)}
+  .qbar .qbar-main:hover{background:var(--ink)}
+  .qbar .qbar-call{display:none}
+}
+@media (prefers-reduced-motion:reduce){.qbar,.qbar.on{transition:none}}
+@media print{.qbar{display:none}}

@@ -521,4 +521,42 @@
       });
     });
   }
+  /* ---------- always-there "Get a quote" ----------
+     Phones: a bar fixed to the foot of the screen (Get a quote + Call), where the thumb is;
+     the header there shows only Menu. Computers: a small floating button, while the header
+     (and its own Get a quote) is tucked away. It comes in once the reader is past the first
+     screen, and steps aside over the footer, with the menu open, and on the pages that
+     already hold the form. */
+  (function () {
+    var path = location.pathname.replace(/\.html$/, '');
+    if (/\/(get-a-quote|contact|thank-you)$/.test(path) || $('[data-enquiry-form]')) return;
+    var arrow = '<svg class="arr" viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M0 5h21M16 .8 21 5l-5 4.2"/></svg>';
+    var phone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>';
+    var bar = document.createElement('div');
+    bar.className = 'qbar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Get a quote');
+    bar.innerHTML = '<a class="qbar-main" href="get-a-quote.html">Get a quote ' + arrow + '</a>' +
+      '<a class="qbar-call" href="tel:+447375918583" aria-label="Call Aeneas on 07375 918583">' + phone + '<span>Call</span></a>';
+    document.body.appendChild(bar);
+
+    var wide = window.matchMedia('(min-width: 900px)');
+    var footerInView = false;
+    var ftr = $('.ftr');
+    if (ftr && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { footerInView = es[0].isIntersecting; update(); }, { rootMargin: '0px 0px -40px 0px' }).observe(ftr);
+    }
+    function update() {
+      var past = window.scrollY > window.innerHeight * 0.7;
+      var menu = document.body.classList.contains('menu-open');
+      /* on a computer the header carries Get a quote whenever it's showing */
+      var headerShowing = hdr && !hdr.classList.contains('hide');
+      var on = past && !footerInView && !menu && !(wide.matches && headerShowing);
+      if (on !== bar.classList.contains('on')) bar.classList.toggle('on', on);
+    }
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    if (mbtn) mbtn.addEventListener('click', function () { setTimeout(update, 0); });
+    update();
+  })();
 })();

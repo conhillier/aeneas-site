@@ -536,15 +536,24 @@
     bar.className = 'qbar';
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Get a quote');
-    bar.innerHTML = '<a class="qbar-main" href="get-a-quote.html">Get a quote ' + arrow + '</a>' +
+    bar.innerHTML = '<a class="qbar-main" href="/get-a-quote">Get a quote ' + arrow + '</a>' +
       '<a class="qbar-call" href="tel:+447375918583" aria-label="Call Aeneas on 07375 918583">' + phone + '<span>Call</span></a>';
     document.body.appendChild(bar);
 
     var wide = window.matchMedia('(min-width: 900px)');
+    /* steps aside while the page's own closing call to action, or the footer, is on screen */
     var footerInView = false;
-    var ftr = $('.ftr');
-    if (ftr && 'IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) { footerInView = es[0].isIntersecting; update(); }, { rootMargin: '0px 0px -40px 0px' }).observe(ftr);
+    if ('IntersectionObserver' in window) {
+      var seen = [];
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          var i = seen.indexOf(e.target);
+          if (e.isIntersecting && i < 0) seen.push(e.target);
+          if (!e.isIntersecting && i >= 0) seen.splice(i, 1);
+        });
+        footerInView = seen.length > 0; update();
+      }, { rootMargin: '0px 0px -40px 0px' });
+      $$('.ftr, [data-cta]').forEach(function (el) { io.observe(el); });
     }
     function update() {
       var past = window.scrollY > window.innerHeight * 0.7;

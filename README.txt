@@ -12,8 +12,8 @@ Domain (aeneasgroup.co.uk):
   (MX, the TXT for SPF/verification, autodiscover CNAME, etc.) or email will stop working.
 
 Forms:
-- Contact and quote forms send via FormSubmit to hello@aeneasgroup.co.uk.
-- After going live, submit a test. FormSubmit emails hello@ once asking to "Activate form" (check junk). Click it, then test again.
+- The form on Contact and Get a quote is the client portal's enquiry form (portal.aeneasgroup.co.uk),
+  added by the enquire-embed.js script tag. Enquiries land in the portal under Leads, and email hello@.
 
 The estimate calculator is a separate Vercel project at estimate.aeneasgroup.co.uk (add as a CNAME the same way).
 
